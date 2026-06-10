@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1A2B 猜數字</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:"Microsoft JhengHei",sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:600px;
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:24px;
+    padding:30px;
+    box-shadow:0 20px 40px rgba(0,0,0,.3);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:10px;
+    font-size:2rem;
+}
+
+.subtitle{
+    text-align:center;
+    color:#cbd5e1;
+    margin-bottom:25px;
+}
+
+.input-area{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+input{
+    flex:1;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    font-size:1.1rem;
+    text-align:center;
+    letter-spacing:4px;
+}
+
+button{
+    padding:14px 22px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:.2s;
+}
+
+#guessBtn{
+    background:#3b82f6;
+    color:white;
+}
+
+#guessBtn:hover{
+    background:#2563eb;
+}
+
+#restartBtn{
+    width:100%;
+    margin-top:15px;
+    background:#10b981;
+    color:white;
+}
+
+#restartBtn:hover{
+    background:#059669;
+}
+
+.info{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:15px;
+    color:#cbd5e1;
+}
+
+.history{
+    max-height:350px;
+    overflow-y:auto;
+}
+
+.record{
+    background:rgba(255,255,255,0.06);
+    border-radius:12px;
+    padding:12px 15px;
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.number{
+    font-size:1.2rem;
+    font-weight:bold;
+}
+
+.result{
+    color:#60a5fa;
+    font-weight:bold;
+}
+
+.win{
+    color:#34d399;
+    text-align:center;
+    margin-top:15px;
+    font-size:1.2rem;
+    font-weight:bold;
+}
+
+.tip{
+    margin-top:15px;
+    text-align:center;
+    color:#94a3b8;
+    font-size:.9rem;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🎯 1A2B 猜數字</h1>
+    <div class="subtitle">猜出 4 位不重複數字</div>
+
+    <div class="info">
+        <span>回合：<span id="round">0</span></span>
+        <span>剩餘提示：無限制</span>
+    </div>
+
+    <div class="input-area">
+        <input
+            type="text"
+            id="guessInput"
+            maxlength="4"
+            placeholder="輸入4位數字"
+        >
+        <button id="guessBtn">猜！</button>
+    </div>
+
+    <div id="message"></div>
+
+    <div class="history" id="history"></div>
+
+    <button id="restartBtn">重新開始</button>
+
+    <div class="tip">
+        規則：A = 數字與位置都正確，B = 數字正確但位置錯誤
+    </div>
+</div>
+
+<script>
+let answer = "";
+let round = 0;
+let gameOver = false;
+
+function generateAnswer(){
+    let nums = ["0","1","2","3","4","5","6","7","8","9"];
+    let result = "";
+
+    while(result.length < 4){
+        const index = Math.floor(Math.random() * nums.length);
+        result += nums[index];
+        nums.splice(index,1);
+    }
+
+    return result;
+}
+
+function startGame(){
+    answer = generateAnswer();
+    round = 0;
+    gameOver = false;
+
+    document.getElementById("history").innerHTML = "";
+    document.getElementById("message").innerHTML = "";
+    document.getElementById("round").textContent = "0";
+    document.getElementById("guessInput").value = "";
+
+    console.log("答案:", answer); // 開發用
+}
+
+function validateInput(value){
+    if(!/^\d{4}$/.test(value)){
+        return "請輸入4位數字";
+    }
+
+    if(new Set(value).size !== 4){
+        return "數字不可重複";
+    }
+
+    return null;
+}
+
+function calculateAB(guess){
+    let A = 0;
+    let B = 0;
+
+    for(let i=0;i<4;i++){
+        if(guess[i] === answer[i]){
+            A++;
+        }else if(answer.includes(guess[i])){
+            B++;
+        }
+    }
+
+    return {A,B};
+}
+
+function guessNumber(){
+    if(gameOver) return;
+
+    const input = document.getElementById("guessInput");
+    const guess = input.value.trim();
+
+    const error = validateInput(guess);
+
+    if(error){
+        alert(error);
+        return;
+    }
+
+    round++;
+    document.getElementById("round").textContent = round;
+
+    const {A,B} = calculateAB(guess);
+
+    const record = document.createElement("div");
+    record.className = "record";
+    record.innerHTML = `
+        <span class="number">${guess}</span>
+        <span class="result">${A}A${B}B</span>
+    `;
+
+    document.getElementById("history").prepend(record);
+
+    if(A === 4){
+        gameOver = true;
+
+        document.getElementById("message").innerHTML =
+            `<div class="win">
+                🎉 恭喜答對！<br>
+                共使用 ${round} 回合
+            </div>`;
+    }
+
+    input.value = "";
+    input.focus();
+}
+
+document.getElementById("guessBtn")
+    .addEventListener("click", guessNumber);
+
+document.getElementById("guessInput")
+    .addEventListener("keydown", e=>{
+        if(e.key === "Enter"){
+            guessNumber();
+        }
+    });
+
+document.getElementById("restartBtn")
+    .addEventListener("click", startGame);
+
+startGame();
+</script>
+
+</body>
+</html>
